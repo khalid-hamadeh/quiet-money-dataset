@@ -13,7 +13,8 @@ GrantCompass mapped 484 federal, state, and private US funding programs availabl
 
 We then computed a **Quiet Money Score** for the 309 active programs with sufficient data, ranking them by how well they balance a realistic reward against the effort and competition required to obtain it. **The score is fully reproducible from this dataset** — we publish all four inputs (realistic reward, competition, effort, accessibility) alongside the open formula documented below.
 
-Catalog generated: 2026-06-09  
+Dataset version: 2026.06.1 (see Versioning & corrections below)  
+Catalog generated: 2026-06-10  
 Active programs: 458 of 484  
 Scored programs (Quiet Money Score): 309
 
@@ -31,6 +32,8 @@ Quiet Money Score = 100 × (
 ```
 
 All four sub-scores are **percentile ranks** computed across the 309 scorable active programs, so the score is always 0–100 (higher = better).
+
+Percentiles are computed as the fraction of scorable programs with a value **less than or equal to** the program's value, so tied values share the upper bound of their block. To reproduce the published scores exactly, use the shipped `quiet-money-score.js` / `reproduce.js` — a different percentile convention (e.g. midrank) will produce different numbers.
 
 ### Sub-score definitions
 
@@ -78,14 +81,16 @@ Programs below the $25,000 reward floor are excluded to avoid inflating the scor
 | `shortSummary` | string | One-sentence program summary |
 | `url` | string | Official program or application page URL |
 | `deadline` | string | Deadline description (often "Rolling" or cycle description) |
-| `programStatus` | string | `active`, `between-intakes`, `upcoming`, `paused`, or `closed` |
-| `sourceUrl` | string | Canonical GrantCompass program page with full eligibility and how-to-apply detail |
-| `realisticAmountMax` | number | Realistic upper-end award for a typical small business — the reward input to the score (empty if unknown) |
+| `programStatus` | string | `active`, `between-intakes`, `paused`, `closed`, `discontinued`, or `winding-down` |
 | `competitiveness` | integer | Competition rating 1–5 (5 = most competitive) — a Quiet Money Score input |
 | `estimatedApplicationHours` | number | Estimated hours to prepare a typical application — a score input (occasionally a string range like "200-350", treated as missing for scoring) |
 | `accessibilityScore` | integer | How broadly accessible the program is, 0–10 (10 = most accessible) — a score input |
-| `quietMoneyScore` | number | 0–100 Quiet Money Score (empty if the program is not scorable — e.g. closed programs, or active programs missing a required input — see formula above) |
+| `realisticAmountMax` | number | Realistic upper-end **total** value for a typical small business — the reward input to the score (empty if unknown). Can exceed `amountMax` where benefits stack across units or years (e.g. a per-apprentice credit claimed for several apprentices). |
+| `sourceUrl` | string | Canonical GrantCompass program page with full eligibility and how-to-apply detail |
+| `quietMoneyScore` | number | 0–100 Quiet Money Score (empty if the program is not scorable — e.g. inactive programs, or active programs missing a required input — see formula above) |
 | `license` | string | Always `CC BY 4.0 — grantcompass.co` |
+
+Columns are listed in the file's actual order.
 
 ---
 
@@ -93,11 +98,34 @@ Programs below the $25,000 reward floor are excluded to avoid inflating the scor
 
 This dataset is produced from the GrantCompass US catalog, an independently maintained database of US small-business funding programs verified from official federal, state, and agency sources. GrantCompass is independent and not affiliated with any government agency or funding program.
 
-Analysis date: 2026-06-09  
+Analysis date: 2026-06-10  
 Source: https://grantcompass.co  
 Reproducible scoring: the open formula ships in this repository as `quiet-money-score.js`. Run `node reproduce.js` to recompute every published `quietMoneyScore` from the four input fields in this dataset and verify they match (309/309).
 
 Funding amounts, deadlines, and program status change. Always verify current details on the official program page linked in `sourceUrl` and `url` before applying.
+
+---
+
+## Known limitations
+
+Read these before quoting the ranking:
+
+- **Reward is face value, regardless of funding type.** Loans and loan guarantees are scored by their face amount alongside grants — a repayable $2M loan and a $2M grant receive the same reward credit. Tax credits and deductions are likewise scored by their stated maximum; a deduction's cash value is the deduction times your tax rate. Filter by `fundingType` for a grants-only analysis.
+- **Three of the four score inputs are GrantCompass editorial ratings.** `competitiveness`, `estimatedApplicationHours`, and `accessibilityScore` are assigned by GrantCompass researchers from official federal, state, and agency documentation. They are curated estimates, not government-published statistics.
+- **`realisticAmountMax` can exceed `amountMax`** (8 rows) where a program's benefits stack across units or years — it estimates total realistic value, not the per-unit cap.
+- **The competition scale is coarse** (5 levels), and the 40/25/20/15 weights are editorial choices; reasonable alternative weights reorder parts of the top 10.
+- **149 active programs are unscored** — 83 lack a usable reward figure, 60 fall below the $25,000 reward floor, and 6 lack a competitiveness or hours rating.
+- **14 distinct programs intentionally share an official `url`** (sub-programs documented on one agency page, e.g. SBIR Phase I/II per agency) — don't deduplicate rows on `url`.
+- **This is a point-in-time snapshot.** Amounts, deadlines, and status change quickly in this domain; verify against the official page before relying on any row.
+
+---
+
+## Versioning & corrections
+
+- **2026.06.1** (2026-06-10) — post-publication QA pass: corrected three official `url` values (Illinois Advantage Illinois, NIST CHIPS R&D BAA, West Virginia SBIR/STTR Match), removed a staff contact from one `deadline` field, blanked `estimatedApplicationHours` on two repealed credits, documented the actual `programStatus` enum, added this limitations section.
+- **2026.06.0** (2026-06-10) — initial public release.
+
+Spotted an error? Open an issue: https://github.com/khalid-hamadeh/quiet-money-dataset/issues
 
 ---
 
